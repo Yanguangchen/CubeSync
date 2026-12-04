@@ -383,6 +383,68 @@ test("hidden fields are skipped and custom fields keep their values when a speci
   assert.equal(document.querySelector('[name="custom__siteRef"]').value, "Block 7");
 });
 
+test("review and done screens print a full paper copy of the request", async () => {
+  const { document, window, guided } = start({ before: (doc) => fillDetails(doc) });
+  let printed = 0;
+  window.print = () => {
+    printed += 1;
+  };
+
+  clickNext(document);
+  type(current(document).control, "CUBE-01");
+  clickNext(document);
+  type(current(document).control, "PYY-0002/00166");
+  clickNext(document);
+  type(current(document).control, "28");
+  clickNext(document);
+  clickNext(document);
+  assert.equal(current(document).kind, "review");
+
+  const reviewPrint = document.querySelector('[data-guided-screen="review"] [data-guided-print]');
+  assert.ok(reviewPrint, "review screen has a print button");
+  reviewPrint.click();
+  assert.equal(printed, 1);
+
+  const sheet = document.getElementById("guidedPrintSheet");
+  assert.match(sheet.textContent, /Concrete Cube Test Request/);
+  assert.match(sheet.textContent, /Draft — not yet submitted/);
+  const details = Object.fromEntries(Array.from(sheet.querySelectorAll(".guided-print-details tr"),
+    (row) => [row.querySelector("th").textContent, row.querySelector("td").textContent]));
+  assert.equal(details["Customer (Billing)"], "Acme Billing");
+  assert.equal(details["Location"], "Level 12 slab");
+  assert.equal(details["Quote"], "—", "unanswered optional fields still print");
+
+  const headers = Array.from(sheet.querySelectorAll(".guided-print-results th"), (th) => th.dataset.field);
+  assert.ok(headers.includes("specimenRef") && headers.includes("barcode") && headers.includes("age"));
+  assert.ok(!headers.includes("loadKn"), "empty lab-only columns are left off");
+  const cells = Array.from(sheet.querySelectorAll(".guided-print-results tbody td"));
+  const byField = Object.fromEntries(cells.map((td) => [td.dataset.field, td]));
+  assert.equal(sheet.querySelectorAll(".guided-print-results tbody tr").length, 1);
+  assert.equal(byField.specimenRef.textContent, "CUBE-01");
+  assert.equal(byField.age.textContent, "28");
+  assert.ok(byField.barcode.querySelector("svg"), "the barcode prints as a scannable image");
+  assert.equal(byField.barcode.textContent, "PYY-0002/00166", "with its text underneath");
+
+  document.getElementById("saveFormButton").click();
+  await wait(30);
+  assert.equal(current(document).kind, "done");
+  const donePrint = document.querySelector('[data-guided-screen="done"] [data-guided-print]');
+  assert.ok(donePrint, "done screen has a print button");
+  donePrint.click();
+  assert.equal(printed, 2);
+  assert.match(sheet.textContent, /Reference: doc-123/);
+  assert.doesNotMatch(sheet.textContent, /Draft/);
+
+  // Printing from the browser menu builds the same copy.
+  sheet.replaceChildren();
+  window.dispatchEvent(new window.Event("beforeprint"));
+  assert.match(sheet.textContent, /Reference: doc-123/);
+  assert.equal(typeof guided.print, "function");
+
+  const css = fs.readFileSync("css/guided.css", "utf8");
+  assert.match(css, /@media print[\s\S]*\.guided-print-sheet \{\s*display: block;/, "only the print sheet prints");
+});
+
 test("guided page keeps the shared form contract", () => {
   const document = new JSDOM(guidedHtml).window.document;
   const form = document.getElementById("cubeRequestForm");

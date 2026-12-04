@@ -49,6 +49,12 @@ Each specimen asks only what a customer fills in: **Specimen Ref #**, **Barcode*
 
 The age question has 7 / 14 / 28 / 56-day buttons that fill the age and move on, and shows the resulting date of test. Testing-team columns (weight, load, strength, mode of failure) stay read-only, as on the other public forms. A specimen with no ref, barcode, age or invoice number is emptied before submitting, so it is not sent as a row of copied values only.
 
+## Print / Save as PDF
+
+The review screen and the *Request sent* screen have a **Print / Save as PDF** button. Because the screens only ever show one question, `guided.js` builds a paper copy of the whole request in `#guidedPrintSheet` and calls `window.print()`; the `@media print` rules in `css/guided.css` hide the page and print only that sheet (A4). On a phone the system print dialog offers **Save as PDF** (Android) or **Save to Files** from the share sheet (iOS).
+
+The copy has the logo and title, the reference number once submitted (or *Draft — not yet submitted* from the review screen) and the print date, every shown request field grouped like the review screen (unanswered ones as "—"), and a test-results table with the entered specimens. Barcodes print as scannable images; testing-team columns that are still empty are left off. Printing from the browser menu (`beforeprint`) builds the same copy.
+
 ## How it is built
 
 `guided.html` contains the same named controls as the other forms (request `.field-row`s, `#customRequestFields`, and `.results-table` with `data-lock-testing-team`), so `app.js` still does everything it does elsewhere: field settings (hidden fields, labels, custom fields), autocomplete, barcodes, validation, reCAPTCHA, the API submit and the local copy of submissions.
@@ -71,4 +77,4 @@ The page has no `.form-step`, `#prevStep` or `#nextStep`, so `app.js`'s two-step
 
 ## Tests
 
-`guided-functional.test.js` covers the first-visit and returning flows, Enter-to-advance, the result walk and specimen auto-fill, submitting (payload, blank specimens, remember), missing-answer handling, forgetting details, hidden and custom fields, and the page contract with `app.js`.
+`guided-functional.test.js` covers the first-visit and returning flows, Enter-to-advance, the result walk and specimen auto-fill, submitting (payload, blank specimens, remember), the print copy, missing-answer handling, forgetting details, hidden and custom fields, and the page contract with `app.js`.
