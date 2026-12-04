@@ -1102,3 +1102,158 @@ button.guided-summary-row:hover {
     transform-origin: left top;
   }
 }
+
+/* ==========================================================================
+   Print / Save as PDF
+   The screens only show one question at a time, so guided.js builds a full
+   paper copy of the request in #guidedPrintSheet; only that sheet prints.
+   ========================================================================== */
+.guided-print {
+  margin: 4px 0 16px;
+}
+
+.guided-print::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9V2h12v7'/%3E%3Cpath d='M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M6 14h12v8H6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9V2h12v7'/%3E%3Cpath d='M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M6 14h12v8H6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.guided-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body.guided-page {
+    min-height: 0;
+    padding: 0;
+    background: #fff !important;
+    color: #000;
+  }
+
+  body.guided-page > :not(main),
+  .guided-form {
+    display: none !important;
+  }
+
+  .sheet {
+    width: auto;
+    margin: 0;
+  }
+
+  .guided-print-sheet {
+    display: block;
+    font-size: 10pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .guided-print-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--brand-blue);
+  }
+
+  .guided-print-header img {
+    height: 40px;
+    width: auto;
+  }
+
+  .guided-print-header h1 {
+    margin: 0;
+    font-size: 16pt;
+    font-weight: 800;
+    color: var(--brand-blue);
+  }
+
+  .guided-print-meta {
+    margin: 6px 0 4px;
+    font-size: 9pt;
+    color: #444;
+  }
+
+  .guided-print-group {
+    margin-top: 12px;
+  }
+
+  .guided-print-group h2 {
+    margin: 0 0 4px;
+    font-size: 11pt;
+    font-weight: 700;
+    color: var(--brand-blue);
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .guided-print-group p {
+    margin: 0;
+  }
+
+  .guided-print-details,
+  .guided-print-results {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .guided-print-details th,
+  .guided-print-details td,
+  .guided-print-results th,
+  .guided-print-results td {
+    padding: 4px 6px;
+    border: 1px solid #b8c2d6;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .guided-print-details tr,
+  .guided-print-results tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .guided-print-details th {
+    width: 34%;
+    font-weight: 600;
+    background: #f1f4fa;
+  }
+
+  .guided-print-results {
+    font-size: 8.5pt;
+  }
+
+  .guided-print-results th {
+    font-weight: 600;
+    background: #f1f4fa;
+  }
+
+  .guided-print-results td[data-field="barcode"] {
+    width: 34mm;
+  }
+
+  .guided-print-results td[data-field="barcode"] svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 16mm;
+  }
+
+  .guided-print-barcode-text {
+    display: block;
+    margin-top: 2px;
+    font-size: 8pt;
+    text-align: center;
+    word-break: break-all;
+  }
+}

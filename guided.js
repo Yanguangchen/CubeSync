@@ -212,7 +212,8 @@
       reviewResults: byId("guidedReviewResults"),
       remember: byId("guidedRememberDetails"),
       doneText: byId("guidedDoneText"),
-      startAgain: byId("guidedStartAgain")
+      startAgain: byId("guidedStartAgain"),
+      printSheet: byId("guidedPrintSheet")
     };
     const screens = {};
     form.querySelectorAll("[data-guided-screen]").forEach(function (screen) {
@@ -228,7 +229,8 @@
       hasPrefs: Boolean(prefs && typeof prefs.hasStoredPreferences === "function" &&
         prefs.hasStoredPreferences(documentRef)),
       autoAdvanceTimer: null,
-      saved: false
+      saved: false,
+      docId: params.get("id") || ""
     };
 
     /* ------------------------------------------------------------------
@@ -940,6 +942,129 @@
     }
 
     /* ------------------------------------------------------------------
+       Print sheet
+       ------------------------------------------------------------------ */
+
+    // The guided screens show one question at a time, so printing them would
+    // give a single field. Build a paper copy of the whole request instead;
+    // css/guided.css shows only this sheet when printing.
+    function printCell(tag, text) {
+      const node = documentRef.createElement(tag);
+      node.textContent = text;
+      return node;
+    }
+
+    function printDetailsSection(section) {
+      const entries = detailEntries().filter(function (entry) {
+        return entry.section === section && isShownRequest(entry.control) &&
+          !(entry.control.disabled && !entry.control.readOnly);
+      });
+      if (!entries.length) return null;
+      const group = documentRef.createElement("section");
+      group.className = "guided-print-group";
+      group.appendChild(printCell("h2", section.title));
+      const table = documentRef.createElement("table");
+      table.className = "guided-print-details";
+      const body = documentRef.createElement("tbody");
+      entries.forEach(function (entry) {
+        const row = documentRef.createElement("tr");
+        row.append(
+          printCell("th", requestLabel(entry.control)),
+          printCell("td", displayValue(entry.control) || "—")
+        );
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      group.appendChild(table);
+      return group;
+    }
+
+    function printResultsSection() {
+      if (!resultsEnabled()) return null;
+      const rows = resultRows().filter(isRowEntered);
+      const group = documentRef.createElement("section");
+      group.className = "guided-print-group";
+      group.appendChild(printCell("h2", "Test results"));
+      if (!rows.length) {
+        group.appendChild(printCell("p", "No specimens entered."));
+        return group;
+      }
+      // Keep a column when the customer can fill it or any specimen has a
+      // value; lab-only columns that are still empty would only add width.
+      const fields = Array.from(rows[0].querySelectorAll("td[data-result-field]"))
+        .map(function (cell) { return cell.getAttribute("data-result-field"); })
+        .filter(function (field) {
+          return rows.some(function (row) {
+            const cell = resultCell(row, field);
+            return isShownCell(cell) && (isAskableCell(cell) || rowValue(row, field) !== "");
+          });
+        });
+      const table = documentRef.createElement("table");
+      table.className = "guided-print-results";
+      const head = documentRef.createElement("thead");
+      const headRow = documentRef.createElement("tr");
+      fields.forEach(function (field) {
+        const th = printCell("th", cellLabel(resultCell(rows[0], field)));
+        th.dataset.field = field;
+        headRow.appendChild(th);
+      });
+      head.appendChild(headRow);
+      const body = documentRef.createElement("tbody");
+      rows.forEach(function (row) {
+        const tr = documentRef.createElement("tr");
+        fields.forEach(function (field) {
+          const cell = resultCell(row, field);
+          const td = printCell("td", displayValue(cellControl(cell)) || "—");
+          td.dataset.field = field;
+          const svg = field === "barcode" && cell ? cell.querySelector(".barcode-preview svg") : null;
+          if (svg && rowValue(row, field)) {
+            const text = printCell("span", rowValue(row, field));
+            text.className = "guided-print-barcode-text";
+            td.replaceChildren(svg.cloneNode(true), text);
+          }
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      table.append(head, body);
+      group.appendChild(table);
+      return group;
+    }
+
+    function renderPrintSheet() {
+      const sheet = el.printSheet;
+      if (!sheet) return;
+      sheet.replaceChildren();
+
+      const header = documentRef.createElement("header");
+      header.className = "guided-print-header";
+      const logo = form.querySelector(".guided-logo");
+      if (logo) header.appendChild(logo.cloneNode(true));
+      header.appendChild(printCell("h1", "Concrete Cube Test Request"));
+      sheet.appendChild(header);
+
+      const meta = [];
+      if (state.docId) meta.push(`Reference: ${state.docId}`);
+      meta.push(state.saved || state.docId ? "Submitted to the R.A.K. lab" : "Draft — not yet submitted");
+      meta.push(`Printed ${formatDate(singaporeIsoDate(Date.now(), 0))}`);
+      const metaNode = printCell("p", meta.join(" · "));
+      metaNode.className = "guided-print-meta";
+      sheet.appendChild(metaNode);
+
+      DETAIL_SECTIONS.forEach(function (section) {
+        const group = printDetailsSection(section);
+        if (group) sheet.appendChild(group);
+      });
+      const results = printResultsSection();
+      if (results) sheet.appendChild(results);
+    }
+
+    function printRequest() {
+      renderPrintSheet();
+      if (typeof win.print === "function") win.print();
+    }
+
+    /* ------------------------------------------------------------------
        Actions
        ------------------------------------------------------------------ */
 
@@ -1095,6 +1220,11 @@
       });
     }
     if (el.forget) el.forget.addEventListener("click", forgetDetails);
+    form.querySelectorAll("[data-guided-print]").forEach(function (button) {
+      button.addEventListener("click", printRequest);
+    });
+    // Printing from the browser menu gets the same paper copy.
+    win.addEventListener("beforeprint", renderPrintSheet);
 
     // Runs after app.js has added the row (its listener was bound first).
     if (el.addRow) {
@@ -1189,6 +1319,7 @@
       const remembered = rememberDetails();
       if (remembered) state.hasPrefs = true;
       const id = event && event.detail && event.detail.id;
+      if (id) state.docId = id;
       if (el.doneText) {
         el.doneText.textContent = [
           "Your request has been sent to the R.A.K. lab.",
@@ -1264,6 +1395,8 @@
       editStep: editStep,
       enterSetup: enterSetup,
       buildFlow: buildFlow,
+      renderPrintSheet: renderPrintSheet,
+      print: printRequest,
       state: function () {
         return { mode: state.mode, key: state.key, returnTo: state.returnTo, saved: state.saved };
       }
