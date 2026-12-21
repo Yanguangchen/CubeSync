@@ -165,6 +165,11 @@
     dateOfCast: ["dateOfCast", "dateTimeSampled", "internalDate"],
     reportGrade: ["reportGrade", "concreteGrade", "grade"]
   };
+  // Request fields copied into another field as the customer fills them in:
+  // source field name → field that gets the copy. See bindRequestFieldCopies.
+  const REQUEST_FIELD_COPIES = {
+    supplier: "supplierDisplay"
+  };
   const CUSTOM_FIELD_TYPES = ["text", "number", "date", "checkbox", "textarea"];
   const MAX_CUSTOM_REQUEST_FIELDS = 25;
   const CUSTOM_FIELD_ID_PATTERN = /^[a-z][a-zA-Z0-9_]{0,31}$/;
@@ -1082,6 +1087,43 @@
 
   function syncFormFieldConfig(form, config, options) {
     return applyFormFieldConfig(form, config, options);
+  }
+
+  // Copy each REQUEST_FIELD_COPIES source into its target as the customer
+  // types or picks a value, e.g. Supplier Of Concrete → Supplier Of Concrete
+  // Display. The target follows while it is empty or still shows the source's
+  // previous value; anything else was typed over the copy and is kept, so the
+  // customer can always override it. Clearing the target lets it follow again.
+  // The previous value is re-read on focus because loading a saved form or
+  // remembered details sets values without events. Safe to call more than once.
+  function bindRequestFieldCopies(form) {
+    if (!form || !form.elements) return;
+    Object.keys(REQUEST_FIELD_COPIES).forEach(function (sourceName) {
+      const source = form.elements[sourceName];
+      const target = form.elements[REQUEST_FIELD_COPIES[sourceName]];
+      if (!source || !target || !source.dataset ||
+        source.dataset.cubesyncCopyBound === "true") {
+        return;
+      }
+      source.dataset.cubesyncCopyBound = "true";
+
+      let previous = source.value;
+
+      function follow() {
+        const value = source.value;
+        if (!target.disabled && !target.readOnly &&
+          (!target.value || target.value === previous)) {
+          target.value = value;
+        }
+        previous = value;
+      }
+
+      source.addEventListener("focus", function () {
+        previous = source.value;
+      });
+      source.addEventListener("input", follow);
+      source.addEventListener("change", follow);
+    });
   }
 
   function readLabelOverride(editorForm, inputName, defaultLabel) {
@@ -2475,6 +2517,8 @@
     applyFormFieldConfig,
     syncNativeFormConstraints,
     syncFormFieldConfig,
+    REQUEST_FIELD_COPIES,
+    bindRequestFieldCopies,
     getRequestFieldStep,
     readFormFieldConfigFromEditor,
     applyFreeTextFlags,

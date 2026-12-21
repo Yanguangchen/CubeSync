@@ -100,7 +100,7 @@
     reportGrade: "The grade as it should appear on the test report.",
     specimenSize: "Cube size in mm. Choose from the list or type it in.",
     supplier: "Who supplied the concrete.",
-    supplierDisplay: "The supplier as it should appear on the test report.",
+    supplierDisplay: "Filled in from the supplier. Change it if the test report should show it differently.",
     locationRepresented: "Where this concrete was placed.",
     personInCharge: "Choose from the list or type a name.",
     managerInCharge: "Choose from the list or type a name.",

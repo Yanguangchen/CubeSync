@@ -901,6 +901,13 @@
       window.CubeSyncTableManager.bindRequestDateOfCast(form, tableBody);
     }
 
+    // Supplier Of Concrete fills in Supplier Of Concrete Display until the
+    // customer types their own display value.
+    if (window.CubeSyncFormData &&
+      typeof window.CubeSyncFormData.bindRequestFieldCopies === "function") {
+      window.CubeSyncFormData.bindRequestFieldCopies(form);
+    }
+
     function applyRecordToForm(record, fromLocalCopy) {
       if (!record || !form || !window.CubeSyncFormData) {
         return false;
