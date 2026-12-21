@@ -97,7 +97,7 @@
     clientNameOnReport: "As it should appear on the test report.",
     dateOfCast: "Requests submitted after 6 pm (SGT) count as the next day.",
     concreteGrade: "Choose from the list or type it in.",
-    reportGrade: "The grade as it should appear on the test report.",
+    reportGrade: "Filled in from the grade. Change it if the test report should show it differently.",
     specimenSize: "Cube size in mm. Choose from the list or type it in.",
     supplier: "Who supplied the concrete.",
     supplierDisplay: "Filled in from the supplier. Change it if the test report should show it differently.",

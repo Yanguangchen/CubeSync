@@ -136,7 +136,7 @@ All forms are stored in the `cubeRequests` Firestore collection. Canonical field
 | `personInCharge` | Person In Charge | Yes |
 | `managerInCharge` | Manager In Charge | Yes |
 
-On the public forms (classic, Digital/glassmorphic and guided), typing or picking **Supplier Of Concrete** fills in **Supplier Of Concrete Display** with the same text. The display keeps following the supplier until the customer types their own display value, which is then kept (even if later supplier edits pass through the same text); clearing the display, or typing it back to match the supplier, lets it follow again. The mapping is `REQUEST_FIELD_COPIES` and the behaviour is `bindRequestFieldCopies()` in `cubesync-form-data.js`, wired by `app.js`. The staff dashboard editor does not copy.
+On the public forms (classic, Digital/glassmorphic and guided), typing or picking **Grade** fills in **Grade Display** (labelled Concrete Grade and Report Grade on the Digital and guided forms), and typing or picking **Supplier Of Concrete** fills in **Supplier Of Concrete Display**, with the same text. Each display keeps following its field until the customer types their own display value, which is then kept (even if later edits to the field pass through the same text); clearing the display, or typing it back to match the field, lets it follow again. The mapping is `REQUEST_FIELD_COPIES` and the behaviour is `bindRequestFieldCopies()` in `cubesync-form-data.js`, wired by `app.js`. The staff dashboard editor does not copy.
 
 Legacy aliases (`reportNo`, `client`, `project`, `internalDate`, etc.) are normalized on read/write via `applyLegacyRequestAliases()` for dashboard and export compatibility.
 

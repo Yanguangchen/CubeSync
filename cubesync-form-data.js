@@ -168,6 +168,7 @@
   // Request fields copied into another field as the customer fills them in:
   // source field name → field that gets the copy. See bindRequestFieldCopies.
   const REQUEST_FIELD_COPIES = {
+    concreteGrade: "reportGrade",
     supplier: "supplierDisplay"
   };
   const CUSTOM_FIELD_TYPES = ["text", "number", "date", "checkbox", "textarea"];
@@ -1090,10 +1091,12 @@
   }
 
   // Copy each REQUEST_FIELD_COPIES source into its target as the customer
-  // types or picks a value, e.g. Supplier Of Concrete → Supplier Of Concrete
-  // Display. A target that differs from the source is the customer's own
-  // text: it is never overwritten, even when later source edits pass through
-  // the same text. A target that is empty, or matches the source, follows it.
+  // types or picks a value: Grade → Grade Display (Concrete Grade → Report
+  // Grade on the Digital and guided forms) and Supplier Of Concrete →
+  // Supplier Of Concrete Display. A target that differs from the source is
+  // the customer's own text: it is never overwritten, even when later source
+  // edits pass through the same text. A target that is empty, or matches the
+  // source, follows it.
   // Whether the target is the customer's own is decided when they type into
   // it and again whenever the source is focused, because loading a saved form
   // or remembered details sets values without events. Safe to call more than
