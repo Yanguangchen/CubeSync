@@ -306,6 +306,10 @@ describe("sw.js", () => {
     assert.doesNotMatch(swContent, /CACHE_NAME = "cubesync-v32"/);
   });
 
+  test("supplier display override fix invalidates the cubesync-v33 app shell", () => {
+    assert.doesNotMatch(swContent, /CACHE_NAME = "cubesync-v33"/);
+  });
+
   test("APP_SHELL includes shared CSS files so they are invalidated on version bump", () => {
     assert.ok(swContent.includes("./css/shared/tokens-rakmat-base.css"), "tokens-rakmat-base.css must be precached");
     assert.ok(swContent.includes("./css/shared/barcode.css"), "barcode.css must be precached");

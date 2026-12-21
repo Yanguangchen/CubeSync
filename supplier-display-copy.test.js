@@ -61,6 +61,48 @@ test("a supplier display typed by the customer is kept when the supplier changes
   assert.equal(display.value, "MixCo Concrete (Tuas plant)");
 });
 
+// Backspace the supplier one character at a time, firing input after each.
+function backspaceAll(control) {
+  const win = control.ownerDocument.defaultView;
+  control.dispatchEvent(new win.Event("focus"));
+  while (control.value) {
+    control.value = control.value.slice(0, -1);
+    control.dispatchEvent(new win.Event("input", { bubbles: true }));
+  }
+  control.dispatchEvent(new win.Event("change", { bubbles: true }));
+}
+
+test("a shorter supplier display is kept when supplier edits pass through the same text", () => {
+  const { supplier, display } = plainForm();
+  type(supplier, "MixCo Pte Ltd");
+  type(display, "MixCo");
+
+  backspaceAll(supplier);
+  assert.equal(display.value, "MixCo", "reaching \"MixCo\" on the way down does not re-attach the copy");
+
+  typeSlowly(supplier, "MixCo Pte Ltd");
+  assert.equal(display.value, "MixCo", "typing back up past \"MixCo\" does not either");
+});
+
+test("a loaded supplier display that differs from the supplier is kept the same way", () => {
+  const { supplier, display } = plainForm();
+  supplier.value = "MixCo Pte Ltd";
+  display.value = "MixCo";
+
+  backspaceAll(supplier);
+  assert.equal(display.value, "MixCo");
+});
+
+test("a supplier display typed back to match the supplier follows it again", () => {
+  const { supplier, display } = plainForm();
+  type(supplier, "MixCo");
+  type(display, "MixCo (Tuas)");
+  type(display, "MixCo");
+
+  typeSlowly(supplier, "Island Concrete");
+  assert.equal(display.value, "Island Concrete");
+});
+
 test("clearing an overridden supplier display lets it follow the supplier again", () => {
   const { supplier, display } = plainForm();
   type(supplier, "MixCo");

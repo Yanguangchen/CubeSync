@@ -1091,11 +1091,13 @@
 
   // Copy each REQUEST_FIELD_COPIES source into its target as the customer
   // types or picks a value, e.g. Supplier Of Concrete → Supplier Of Concrete
-  // Display. The target follows while it is empty or still shows the source's
-  // previous value; anything else was typed over the copy and is kept, so the
-  // customer can always override it. Clearing the target lets it follow again.
-  // The previous value is re-read on focus because loading a saved form or
-  // remembered details sets values without events. Safe to call more than once.
+  // Display. A target that differs from the source is the customer's own
+  // text: it is never overwritten, even when later source edits pass through
+  // the same text. A target that is empty, or matches the source, follows it.
+  // Whether the target is the customer's own is decided when they type into
+  // it and again whenever the source is focused, because loading a saved form
+  // or remembered details sets values without events. Safe to call more than
+  // once.
   function bindRequestFieldCopies(form) {
     if (!form || !form.elements) return;
     Object.keys(REQUEST_FIELD_COPIES).forEach(function (sourceName) {
@@ -1108,21 +1110,31 @@
       source.dataset.cubesyncCopyBound = "true";
 
       let previous = source.value;
+      let overridden = false;
+
+      function readOverride() {
+        overridden = target.value !== "" && target.value !== source.value;
+      }
 
       function follow() {
         const value = source.value;
         if (!target.disabled && !target.readOnly &&
-          (!target.value || target.value === previous)) {
+          (!target.value || (!overridden && target.value === previous))) {
           target.value = value;
         }
         previous = value;
       }
 
+      readOverride();
       source.addEventListener("focus", function () {
         previous = source.value;
+        readOverride();
       });
       source.addEventListener("input", follow);
       source.addEventListener("change", follow);
+      // The copy is written without events, so input here is the customer's.
+      target.addEventListener("input", readOverride);
+      target.addEventListener("change", readOverride);
     });
   }
 
