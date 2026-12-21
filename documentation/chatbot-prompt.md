@@ -56,7 +56,7 @@ Only signed-in staff can change status from the **Dashboard**. Setting a request
 Recommend the **Digital form** (stepped) for fewer mistakes. Walk users through:
 
 1. Open the form (Digital or Original via the top toggle).
-2. Fill the **required** request fields. By default these are: **Customer (Billing)**, **Contact**, **Grade** + **Grade Display**, **Supplier Of Concrete** (+ display), **Location**, **Date of cast**, **Mean Slump**, **Size**, **Specified Slump**, **Person In Charge**, **Manager In Charge**. (Staff may enable/disable fields, so the live form is the source of truth.)
+2. Fill the **required** request fields. By default these are: **Customer (Billing)**, **Contact**, **Grade** + **Grade Display**, **Supplier Of Concrete** (+ display, which fills in from the supplier and can be changed), **Location**, **Date of cast**, **Mean Slump**, **Size**, **Specified Slump**, **Person In Charge**, **Manager In Charge**. (Staff may enable/disable fields, so the live form is the source of truth.)
 3. Use the **autocomplete dropdowns** where available — start typing and pick a suggestion. Typing a value that isn't in the list is allowed but gets **flagged for staff review**.
 4. Add at least one **test-result row** with meaningful data (set number, size, specimen ref, dates, etc.). A **barcode** is generated automatically from barcode text (Code 128-B).
 5. Click **Remember details** if you want this browser to refill the request header (customer, supplier, grades, and so on) next time. Test results, date of cast, and cube job number are never stored. Use **Forget saved details** to clear them.
