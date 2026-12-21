@@ -34,8 +34,43 @@ function plainForm(extra = "") {
   return { form, supplier: form.elements.supplier, display: form.elements.supplierDisplay };
 }
 
-test("supplier is the only request field copied, into supplierDisplay", () => {
-  assert.deepEqual(FormData.REQUEST_FIELD_COPIES, { supplier: "supplierDisplay" });
+test("the grade is copied into the grade display and the supplier into the supplier display", () => {
+  assert.deepEqual(FormData.REQUEST_FIELD_COPIES, {
+    concreteGrade: "reportGrade",
+    supplier: "supplierDisplay"
+  });
+});
+
+test("the grade display follows the grade and keeps an override, apart from the supplier", () => {
+  const dom = new JSDOM(`<form>
+    <input type="text" name="concreteGrade">
+    <input type="text" name="reportGrade">
+    <input type="text" name="supplier">
+    <input type="text" name="supplierDisplay">
+  </form>`);
+  const form = dom.window.document.querySelector("form");
+  FormData.bindRequestFieldCopies(form);
+  const { concreteGrade, reportGrade, supplier, supplierDisplay } = form.elements;
+
+  typeSlowly(concreteGrade, "G40");
+  assert.equal(reportGrade.value, "G40");
+  assert.equal(supplierDisplay.value, "", "the grade does not touch the supplier display");
+
+  type(supplier, "MixCo");
+  assert.equal(supplierDisplay.value, "MixCo");
+  assert.equal(reportGrade.value, "G40", "the supplier does not touch the grade display");
+
+  type(reportGrade, "Grade 40");
+  typeSlowly(concreteGrade, "G45");
+  assert.equal(reportGrade.value, "Grade 40", "a grade display typed by the customer is kept");
+
+  type(concreteGrade, "G4");
+  type(concreteGrade, "");
+  assert.equal(reportGrade.value, "Grade 40");
+
+  type(reportGrade, "");
+  type(concreteGrade, "C35/45");
+  assert.equal(reportGrade.value, "C35/45", "a cleared grade display follows again");
 });
 
 test("typing the supplier fills in the supplier display as it is typed", () => {
@@ -59,6 +94,48 @@ test("a supplier display typed by the customer is kept when the supplier changes
   assert.equal(display.value, "MixCo Concrete (Tuas plant)");
   type(supplier, "");
   assert.equal(display.value, "MixCo Concrete (Tuas plant)");
+});
+
+// Backspace the supplier one character at a time, firing input after each.
+function backspaceAll(control) {
+  const win = control.ownerDocument.defaultView;
+  control.dispatchEvent(new win.Event("focus"));
+  while (control.value) {
+    control.value = control.value.slice(0, -1);
+    control.dispatchEvent(new win.Event("input", { bubbles: true }));
+  }
+  control.dispatchEvent(new win.Event("change", { bubbles: true }));
+}
+
+test("a shorter supplier display is kept when supplier edits pass through the same text", () => {
+  const { supplier, display } = plainForm();
+  type(supplier, "MixCo Pte Ltd");
+  type(display, "MixCo");
+
+  backspaceAll(supplier);
+  assert.equal(display.value, "MixCo", "reaching \"MixCo\" on the way down does not re-attach the copy");
+
+  typeSlowly(supplier, "MixCo Pte Ltd");
+  assert.equal(display.value, "MixCo", "typing back up past \"MixCo\" does not either");
+});
+
+test("a loaded supplier display that differs from the supplier is kept the same way", () => {
+  const { supplier, display } = plainForm();
+  supplier.value = "MixCo Pte Ltd";
+  display.value = "MixCo";
+
+  backspaceAll(supplier);
+  assert.equal(display.value, "MixCo");
+});
+
+test("a supplier display typed back to match the supplier follows it again", () => {
+  const { supplier, display } = plainForm();
+  type(supplier, "MixCo");
+  type(display, "MixCo (Tuas)");
+  type(display, "MixCo");
+
+  typeSlowly(supplier, "Island Concrete");
+  assert.equal(display.value, "Island Concrete");
 });
 
 test("clearing an overridden supplier display lets it follow the supplier again", () => {
@@ -135,7 +212,11 @@ function installPage(file) {
   global.window.Element.prototype.scrollIntoView = () => {};
   global.window.fetch = async (url) => ({
     ok: true,
-    text: async () => (String(url).includes("supplier") ? "MixCo Pte Ltd\nIsland Concrete" : "Option A")
+    text: async () => {
+      if (String(url).includes("supplier")) return "MixCo Pte Ltd\nIsland Concrete";
+      if (String(url).includes("Grade")) return "C35/45\nG40";
+      return "Option A";
+    }
   });
   global.window.CubeSyncBarcode = require("./barcode.js");
   global.window.CubeSyncFormMarkup = require("./cubesync-form-markup.js");
@@ -182,9 +263,34 @@ for (const file of ["index.html", "glassmorphic.html", "guided.html"]) {
     assert.equal(supplier.value, "Island Concrete");
     assert.equal(display.value, "MixCo (Tuas)");
   });
+
+  test(`${file}: typing or picking a grade fills in the grade display`, async () => {
+    const dom = installPage(file);
+    const form = dom.window.document.getElementById("cubeRequestForm");
+    const grade = form.elements.concreteGrade;
+    const display = form.elements.reportGrade;
+    await wait();
+
+    typeSlowly(grade, "C35");
+    assert.equal(display.value, "C35");
+
+    const item = Array.from(form.querySelectorAll(".erp-dropdown-item"))
+      .find((li) => li.textContent === "C35/45");
+    assert.ok(item, "the grade suggestions are shown");
+    item.dispatchEvent(new dom.window.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    assert.equal(grade.value, "C35/45");
+    assert.equal(display.value, "C35/45");
+    assert.equal(display.readOnly, false, "the grade display stays editable");
+    assert.equal(display.disabled, false);
+
+    type(display, "Grade C35/45");
+    type(grade, "G40");
+    assert.equal(grade.value, "G40");
+    assert.equal(display.value, "Grade C35/45");
+  });
 }
 
-test("classic form sends the overridden supplier display with the request", async () => {
+test("classic form sends the overridden display values with the request", async () => {
   const dom = installPage("index.html");
   const document = dom.window.document;
   let saved = null;
@@ -197,8 +303,6 @@ test("classic form sends the overridden supplier display with the request", asyn
   const values = {
     customerBilling: "Acme Billing",
     contact: "Ada",
-    concreteGrade: "G40",
-    reportGrade: "G40",
     locationRepresented: "Level 3",
     dateOfCast: "2026-12-01",
     specimenSize: "150 x 150 x 150",
@@ -211,6 +315,9 @@ test("classic form sends the overridden supplier display with the request", asyn
   const form = document.getElementById("cubeRequestForm");
   type(form.elements.supplier, "MixCo");
   type(form.elements.supplierDisplay, "MixCo Concrete");
+  type(form.elements.concreteGrade, "G40");
+  assert.equal(form.elements.reportGrade.value, "G40");
+  type(form.elements.reportGrade, "Grade 40");
   document.querySelector('[name="specimenRef1"]').value = "C-01";
   document.querySelector('[name="barcode1"]').value = "BC-001";
 
@@ -220,32 +327,42 @@ test("classic form sends the overridden supplier display with the request", asyn
   assert.ok(saved, "the request was saved");
   assert.equal(saved.supplier, "MixCo");
   assert.equal(saved.supplierDisplay, "MixCo Concrete");
+  assert.equal(saved.concreteGrade, "G40");
+  assert.equal(saved.reportGrade, "Grade 40");
 });
 
-test("guided form shows the copied supplier on the display question", () => {
+// Start the guided form and answer its questions until `name` is on screen.
+function walkGuidedTo(name) {
   const dom = installPage("guided.html");
   const document = dom.window.document;
-  const Guided = require("./guided.js");
-  Guided.init(document);
+  require("./guided.js").init(document);
   const form = document.getElementById("cubeRequestForm");
-
   const shown = () => form.querySelector(".request-grid [data-guided-current] input");
-  const next = () => document.getElementById("guidedNext").click();
   const answers = {
     customerBilling: "Acme Billing",
     contact: "Ada",
     concreteGrade: "G40",
-    reportGrade: "G40",
     specimenSize: "150 x 150 x 150",
     supplier: "MixCo"
   };
-  for (let guard = 0; guard < 20 && shown() && shown().name !== "supplierDisplay"; guard += 1) {
+  for (let guard = 0; guard < 20 && shown() && shown().name !== name; guard += 1) {
     const control = shown();
     if (answers[control.name] && !control.value) type(control, answers[control.name]);
-    next();
+    document.getElementById("guidedNext").click();
   }
+  return { control: shown(), hint: document.getElementById("guidedHint").textContent };
+}
 
-  assert.equal(shown().name, "supplierDisplay");
-  assert.equal(shown().value, "MixCo", "the display question starts with the supplier");
-  assert.match(document.getElementById("guidedHint").textContent, /Filled in from the supplier/);
+test("guided form shows the copied grade on the grade display question", () => {
+  const { control, hint } = walkGuidedTo("reportGrade");
+  assert.equal(control.name, "reportGrade");
+  assert.equal(control.value, "G40", "the grade display question starts with the grade");
+  assert.match(hint, /Filled in from the grade/);
+});
+
+test("guided form shows the copied supplier on the display question", () => {
+  const { control, hint } = walkGuidedTo("supplierDisplay");
+  assert.equal(control.name, "supplierDisplay");
+  assert.equal(control.value, "MixCo", "the display question starts with the supplier");
+  assert.match(hint, /Filled in from the supplier/);
 });
