@@ -724,8 +724,8 @@ h1 {
 }
 
 .col-test-number { width: 4%; }
-.col-marking { width: 6%; }
-.col-barcode { width: 12%; }
+.col-marking { width: 10%; }
+.col-barcode { width: 10%; }
 .col-date-tested { width: 7%; }
 .col-age { width: 4%; }
 .col-weight { width: 7%; }
@@ -988,6 +988,11 @@ h1 {
   .results-table tbody tr:nth-child(even) {
     background: #ffffff;
   }
+
+  /* On paper the barcode must stay large enough to scan, so it keeps the
+     wider column it gives up to the specimen ref on screen. */
+  .col-marking { width: 6%; }
+  .col-barcode { width: 12%; }
 
   .barcode-cell > input,
   .barcode-message {

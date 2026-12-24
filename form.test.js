@@ -196,6 +196,21 @@ test("barcode cells keep compact entry fields and previews inside their columns"
   assert.match(glassCss, /\.barcode-preview svg\s*\{[^}]*width:\s*100%[^}]*max-width:\s*100%[^}]*object-fit:\s*contain/);
 });
 
+test("specimen ref column is at least as wide as the barcode on screen, and the barcode keeps its width in print", () => {
+  const columnWidth = (css, name) => Number(css.match(new RegExp(`\\.${name}\\s*\\{\\s*width:\\s*([\\d.]+)%`))[1]);
+
+  for (const file of ["css/styles.css", "css/glassmorphic.css"]) {
+    const css = fs.readFileSync(file, "utf8");
+    const printStart = css.indexOf("@media print");
+    const screenCss = css.slice(0, printStart);
+    const printCss = css.slice(printStart);
+
+    assert.ok(columnWidth(screenCss, "col-marking") >= 9, `${file} specimen ref column`);
+    assert.ok(columnWidth(screenCss, "col-marking") >= columnWidth(screenCss, "col-barcode"), file);
+    assert.equal(columnWidth(printCss, "col-barcode"), 12, `${file} printed barcode column`);
+  }
+});
+
 test("slump fields are not marked required in either HTML form", () => {
   const fs = require("node:fs");
   const index = fs.readFileSync("index.html", "utf8");

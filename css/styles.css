@@ -616,8 +616,8 @@ select:focus {
 }
 
 .col-test-number { width: 4%; }
-.col-marking { width: 6%; }
-.col-barcode { width: 12%; }
+.col-marking { width: 9%; }
+.col-barcode { width: 9%; }
 .col-date-tested { width: 7%; }
 .col-age { width: 4%; }
 .col-weight { width: 7%; }
@@ -921,6 +921,11 @@ body.is-printing iframe[title="Botpress"] {
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+
+  /* On paper the barcode must stay large enough to scan, so it keeps the
+     wider column it gives up to the specimen ref on screen. */
+  .col-marking { width: 6%; }
+  .col-barcode { width: 12%; }
 
   .barcode-cell > input,
   .barcode-message {
